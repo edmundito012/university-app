@@ -1,0 +1,130 @@
+<div class="register-container">
+  <h2>Create Account</h2>
+
+  <form *ngIf="!isSignedUp" (ngSubmit)="onSubmit()" #registerForm="ngForm" class="form-container">
+    <div class="form-group">
+      <label for="username" class="form-label">Username</label>
+      <input
+        [(ngModel)]="form.username"
+        id="username"
+        name="username"
+        type="text"
+        class="form-control"
+        required
+        minlength="3"
+        maxlength="20"
+        #username="ngModel" />
+      <div *ngIf="username.invalid && username.touched" class="text-danger small">
+        Username is required (3–20 characters).
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="firstname" class="form-label">First Name</label>
+      <input
+        [(ngModel)]="form.firstname"
+        id="firstname"
+        name="firstname"
+        type="text"
+        class="form-control"
+        required
+        #firstname="ngModel" />
+      <div *ngIf="firstname.invalid && firstname.touched" class="text-danger small">
+        First name is required.
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="lastname" class="form-label">Last Name</label>
+      <input
+        [(ngModel)]="form.lastname"
+        id="lastname"
+        name="lastname"
+        type="text"
+        class="form-control"
+        required
+        #lastname="ngModel" />
+      <div *ngIf="lastname.invalid && lastname.touched" class="text-danger small">
+        Last name is required.
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="email" class="form-label">Email</label>
+      <input
+        [(ngModel)]="form.email"
+        id="email"
+        name="email"
+        type="email"
+        class="form-control"
+        required
+        #email="ngModel" />
+      <div *ngIf="email.invalid && email.touched" class="text-danger small">
+        Valid email is required.
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="password" class="form-label">Password</label>
+      <input
+        [(ngModel)]="form.password"
+        id="password"
+        name="password"
+        type="password"
+        class="form-control"
+        required
+        minlength="6"
+        maxlength="40"
+        #password="ngModel" />
+      <div *ngIf="password.invalid && password.touched" class="text-danger small">
+        Password is required (6–40 characters).
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="telephone" class="form-label">Phone Number</label>
+      <input
+        [(ngModel)]="form.telephone"
+        id="telephone"
+        name="telephone"
+        type="tel"
+        class="form-control" />
+    </div>
+
+    <div class="form-group">
+      <label for="roleType" class="form-label">User Role</label>
+      <select
+        [(ngModel)]="form.roleType"
+        id="roleType"
+        name="roleType"
+        class="form-control">
+        <option value="student">Student</option>
+        <option value="teacher">Teacher</option>
+      </select>
+    </div>
+
+    <div *ngIf="isSignUpFailed" class="alert alert-danger">
+      {{ errorMessage }}
+    </div>
+
+    <button
+      type="submit"
+      class="btn btn-primary"
+      [disabled]="registerForm.invalid">
+      Register
+    </button>
+  </form>
+
+  <div *ngIf="isSignedUp" class="alert alert-success">
+    <h3>Registration successful!</h3>
+    <p>Your account has been created successfully. You can now log in.</p>
+    <a routerLink="/login" class="btn btn-primary">Go to Login</a>
+  </div>
+
+  <hr>
+
+  <p class="text-center">
+    Already have an account?
+    <a routerLink="/login">Log In</a>
+  </p>
+</div>

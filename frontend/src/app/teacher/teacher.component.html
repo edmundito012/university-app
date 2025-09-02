@@ -1,0 +1,480 @@
+<div class="teacher-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="header-info">
+      <h2>Teacher Dashboard</h2>
+      <p class="welcome-text">Welcome back, {{ username }}!</p>
+    </div>
+    <div class="header-actions">
+      <button class="refresh-btn" (click)="refreshData()" [disabled]="loading">
+        <span *ngIf="loading">Loading...</span>
+        <span *ngIf="!loading">↻ Refresh</span>
+      </button>
+      <button class="logout-btn" (click)="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="alerts">
+    <div class="alert alert-error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs">
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'students'"
+      (click)="setActiveTab('students')">
+      👥 Students
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'subjects'"
+      (click)="setActiveTab('subjects')">
+      📚 Subjects
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'grades'"
+      (click)="setActiveTab('grades')">
+      📊 Grades
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'requests'"
+      (click)="setActiveTab('requests')">
+      📝 Requests ({{ pendingRequests.length }})
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading dashboard data...</p>
+  </div>
+
+  <!-- Content based on active tab -->
+  <div class="dashboard-content" *ngIf="!loading">
+
+    <!-- STUDENTS TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'students'">
+      <section class="students-section">
+        <div class="section-header">
+          <h3>All Students</h3>
+          <span class="count-badge">{{ students.length }} students</span>
+        </div>
+
+        <div class="students-grid" *ngIf="students.length > 0; else noStudents">
+          <div class="student-card" *ngFor="let student of students">
+            <div class="student-info">
+              <h4>{{ getStudentName(student) }}</h4>
+              <p class="username">{{ '@' + student.user.username }}</p>
+              <p *ngIf="student.user.email">{{ student.user.email }}</p>
+            </div>
+            <div class="student-actions">
+              <button class="btn btn-sm btn-primary" (click)="viewStudentDetails(student)">
+                View Details
+              </button>
+              <button class="btn btn-sm btn-secondary" (click)="openGradeModal(student)">
+                Add Grade
+              </button>
+              <button class="btn btn-sm btn-danger" (click)="deleteStudent(student)">
+                🗑️ Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noStudents>
+          <div class="empty-state">
+            <p>No students found.</p>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- SUBJECTS TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'subjects'">
+      <section class="subjects-section">
+        <div class="section-header">
+          <h3>Subjects Management</h3>
+          <button class="btn btn-primary" (click)="openSubjectModal()">
+            + Create Subject
+          </button>
+        </div>
+
+        <div class="subjects-grid" *ngIf="subjects.length > 0; else noSubjects">
+          <div class="subject-card" *ngFor="let subject of subjects">
+            <div class="subject-header">
+              <h4>{{ subject.name }}</h4>
+            </div>
+            <div class="subject-body">
+              <p *ngIf="subject.description">{{ subject.description }}</p>
+              <div class="subject-stats">
+                <span class="stat">Students: {{ subject.studentCount || 0 }}</span>
+              </div>
+              <div class="subject-actions">
+                <button class="btn btn-sm btn-success" (click)="openAddStudentModal(subject)">
+                  + Add Student
+                </button>
+                <button class="btn btn-sm btn-secondary" (click)="openGradeModal(undefined, subject)">
+                  Add Grade
+                </button>
+                <button class="btn btn-sm btn-primary" (click)="openManageStudentsModal(subject)">
+                  👥 Manage
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noSubjects>
+          <div class="empty-state">
+            <p>No subjects created yet.</p>
+            <button class="btn btn-primary" (click)="openSubjectModal()">
+              Create First Subject
+            </button>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- GRADES TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'grades'">
+      <section class="grades-section">
+        <div class="section-header">
+          <h3>All Grades</h3>
+          <button class="btn btn-primary" (click)="openGradeModal()">
+            + Assign Grade
+          </button>
+        </div>
+
+        <div class="grades-list" *ngIf="grades.length > 0; else noGrades">
+          <div class="grade-item" *ngFor="let grade of grades">
+            <div class="grade-info">
+              <h5>{{ getStudentName(grade.student) }}</h5>
+              <p class="subject-name">{{ grade.subject.name }}</p>
+              <small class="grade-date">{{ formatDate(grade.date) }}</small>
+            </div>
+            <div class="grade-actions">
+              <div class="grade-value">
+                <span class="grade-number" [ngClass]="getGradeClass(grade.value)">
+                  {{ grade.value }}/10
+                </span>
+              </div>
+              <button class="btn btn-sm btn-secondary" (click)="openEditGradeModal(grade)" title="Edit Grade">
+                ✏️ Edit
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noGrades>
+          <div class="empty-state">
+            <p>No grades assigned yet.</p>
+            <button class="btn btn-primary" (click)="openGradeModal()">
+              Assign First Grade
+            </button>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- REQUESTS TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'requests'">
+      <section class="requests-section">
+        <div class="section-header">
+          <h3>Pending Subject Requests</h3>
+          <span class="count-badge">{{ pendingRequests.length }} pending</span>
+        </div>
+
+        <div class="requests-list" *ngIf="pendingRequests.length > 0; else noRequests">
+          <div class="request-item" *ngFor="let request of pendingRequests">
+            <div class="request-info">
+              <h5>{{ getStudentName(request.student) }}</h5>
+              <p class="subject-name">wants to join: <strong>{{ request.subject.name }}</strong></p>
+              <small>Requested: {{ formatDate(request.requestDate) }}</small>
+            </div>
+            <div class="request-actions">
+              <button class="btn btn-sm btn-success" (click)="acceptRequest(request)">
+                ✓ Accept
+              </button>
+              <button class="btn btn-sm btn-danger" (click)="rejectRequest(request)">
+                ✗ Reject
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noRequests>
+          <div class="empty-state">
+            <p>No pending requests.</p>
+            <small>New student enrollment requests will appear here.</small>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+  </div>
+</div>
+
+<!-- Grade Assignment Modal -->
+<div class="modal-overlay" *ngIf="showGradeModal" (click)="closeGradeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Assign Grade</h3>
+      <button class="close-btn" (click)="closeGradeModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="studentSelect">Student:</label>
+        <select id="studentSelect" [(ngModel)]="gradeForm.studentId" class="form-control">
+          <option value="">-- Select a student --</option>
+          <option *ngFor="let student of students" [value]="student.id">
+            {{ getStudentName(student) }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="subjectSelect">Subject:</label>
+        <select id="subjectSelect" [(ngModel)]="gradeForm.subjectId" class="form-control">
+          <option value="">-- Select a subject --</option>
+          <option *ngFor="let subject of subjects" [value]="subject.id">
+            {{ subject.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="gradeValue">Grade (0-10):</label>
+        <input
+          type="number"
+          id="gradeValue"
+          [(ngModel)]="gradeForm.value"
+          class="form-control"
+          min="0"
+          max="10"
+          step="0.1"
+          placeholder="Enter grade">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeGradeModal()">Cancel</button>
+      <button
+        class="btn btn-primary"
+        (click)="assignGrade()"
+        [disabled]="!gradeForm.studentId || !gradeForm.subjectId || !gradeForm.value">
+        Assign Grade
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Grade Modal -->
+<div class="modal-overlay" *ngIf="showEditGradeModal" (click)="closeEditGradeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Edit Grade</h3>
+      <button class="close-btn" (click)="closeEditGradeModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Student:</label>
+        <p class="form-control" style="background-color: #f9fafb; color: #6b7280;">
+          {{ editGradeForm.studentName }}
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label>Subject:</label>
+        <p class="form-control" style="background-color: #f9fafb; color: #6b7280;">
+          {{ editGradeForm.subjectName }}
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label for="editGradeValue">Grade (0-10):</label>
+        <input
+          type="number"
+          id="editGradeValue"
+          [(ngModel)]="editGradeForm.value"
+          class="form-control"
+          min="0"
+          max="10"
+          step="0.1"
+          placeholder="Enter new grade">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeEditGradeModal()">Cancel</button>
+      <button
+        class="btn btn-primary"
+        (click)="updateGrade()"
+        [disabled]="editGradeForm.value === null || editGradeForm.value === undefined">
+        Update Grade
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Subject Modal -->
+<div class="modal-overlay" *ngIf="showSubjectModal" (click)="closeSubjectModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Create New Subject</h3>
+      <button class="close-btn" (click)="closeSubjectModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="subjectName">Subject Name:</label>
+        <input
+          type="text"
+          id="subjectName"
+          [(ngModel)]="subjectForm.name"
+          class="form-control"
+          placeholder="Enter subject name">
+      </div>
+
+      <div class="form-group">
+        <label for="subjectDescription">Description (optional):</label>
+        <textarea
+          id="subjectDescription"
+          [(ngModel)]="subjectForm.description"
+          class="form-control"
+          rows="3"
+          placeholder="Enter subject description">
+        </textarea>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeSubjectModal()">Cancel</button>
+      <button
+        class="btn btn-primary"
+        (click)="createSubject()"
+        [disabled]="!subjectForm.name.trim()">
+        Create Subject
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Student to Subject Modal -->
+<div class="modal-overlay" *ngIf="showAddStudentModal" (click)="closeAddStudentModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Add Student to {{ selectedSubject?.name }}</h3>
+      <button class="close-btn" (click)="closeAddStudentModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="studentSelectAdd">Select Student:</label>
+        <select id="studentSelectAdd" [(ngModel)]="addStudentForm.studentId" class="form-control">
+          <option value="">-- Choose a student --</option>
+          <option *ngFor="let student of getAvailableStudentsForSubject()" [value]="student.id">
+            {{ getStudentName(student) }} ({{ student.user.username }})
+          </option>
+        </select>
+      </div>
+
+      <div class="alert alert-info" *ngIf="getAvailableStudentsForSubject().length === 0">
+        All students are already enrolled in this subject.
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeAddStudentModal()">
+        Cancel
+      </button>
+      <button
+        class="btn btn-success"
+        (click)="addStudentToSubject()"
+        [disabled]="!addStudentForm.studentId">
+        + Add Student
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Students Modal -->
+<div class="modal-overlay" *ngIf="showManageStudentsModal" (click)="closeManageStudentsModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Manage Students in {{ selectedSubject?.name }}</h3>
+      <button class="close-btn" (click)="closeManageStudentsModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="enrolled-students" *ngIf="getEnrolledStudentsForSubject().length > 0; else noEnrolledStudents">
+        <h4>Enrolled Students ({{ getEnrolledStudentsForSubject().length }})</h4>
+        <div class="student-list">
+          <div class="student-item" *ngFor="let student of getEnrolledStudentsForSubject()">
+            <div class="student-info">
+              <strong>{{ getStudentName(student) }}</strong>
+              <small>({{ student.user.username }})</small>
+            </div>
+            <button class="btn btn-sm btn-danger" (click)="removeStudentFromSubject(student, selectedSubject!)">
+              ✗ Remove
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <ng-template #noEnrolledStudents>
+        <div class="alert alert-info">
+          No students are currently enrolled in this subject.
+        </div>
+      </ng-template>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeManageStudentsModal()">
+        Close
+      </button>
+      <button class="btn btn-success" (click)="openAddStudentModalFromManage()">
+        + Add More Students
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Student Details Modal -->
+<div class="modal-overlay" *ngIf="showStudentModal" (click)="closeStudentModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Student Details</h3>
+      <button class="close-btn" (click)="closeStudentModal()">×</button>
+    </div>
+
+    <div class="modal-body" *ngIf="selectedStudent">
+      <div class="student-details">
+        <h4>{{ getStudentName(selectedStudent) }}</h4>
+        <div class="detail-row">
+          <strong>Username:</strong> {{ selectedStudent.user.username }}
+        </div>
+        <div class="detail-row" *ngIf="selectedStudent.user.email">
+          <strong>Email:</strong> {{ selectedStudent.user.email }}
+        </div>
+        <div class="detail-row" *ngIf="selectedStudent.user.telephone">
+          <strong>Phone:</strong> {{ selectedStudent.user.telephone }}
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeStudentModal()">Close</button>
+    </div>
+  </div>
+</div>

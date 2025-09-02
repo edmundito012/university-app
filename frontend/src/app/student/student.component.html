@@ -1,0 +1,252 @@
+<div class="student-dashboard">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="header-info">
+      <h2>Student Dashboard</h2>
+      <p class="welcome-text">Welcome back, {{ username }}!</p>
+    </div>
+    <div class="header-actions">
+      <button class="refresh-btn" (click)="refreshData()" [disabled]="loading">
+        <span *ngIf="loading">Loading...</span>
+        <span *ngIf="!loading">↻ Refresh</span>
+      </button>
+      <button class="logout-btn" (click)="logout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  <div class="alerts">
+    <div class="alert alert-error" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </div>
+    <div class="alert alert-success" *ngIf="successMessage">
+      {{ successMessage }}
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="nav-tabs">
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'grades'"
+      (click)="setActiveTab('grades')">
+      📊 My Grades
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'subjects'"
+      (click)="setActiveTab('subjects')">
+      📚 My Subjects
+    </button>
+    <button
+      class="tab-button"
+      [class.active]="activeTab === 'requests'"
+      (click)="setActiveTab('requests')">
+      📝 Subject Requests
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div class="loading-container" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Loading your academic information...</p>
+  </div>
+
+  <!-- Content based on active tab -->
+  <div class="dashboard-content" *ngIf="!loading">
+
+    <!-- GRADES TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'grades'">
+
+      <!-- Grade Statistics -->
+      <section class="grades-summary" *ngIf="studentGrades.length > 0">
+        <h3>Grade Statistics</h3>
+        <div class="summary-stats">
+          <div class="stat-card">
+            <span class="stat-number">{{ getGradeStats().total }}</span>
+            <span class="stat-label">Total Grades</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number">{{ getGradeStats().average }}</span>
+            <span class="stat-label">Average</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number">{{ getGradeStats().highest }}</span>
+            <span class="stat-label">Highest</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number">{{ getGradeStats().passed }}</span>
+            <span class="stat-label">Passed</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detailed Grades -->
+      <section class="grades-detail">
+        <h3>All Grades</h3>
+        <div class="grades-list" *ngIf="studentGrades.length > 0; else noGrades">
+          <div class="grade-item" *ngFor="let grade of studentGrades">
+            <div class="grade-subject">
+              <h4>{{ grade.subject.name }}</h4>
+              <p *ngIf="grade.subject.description">{{ grade.subject.description }}</p>
+            </div>
+            <div class="grade-value">
+              <span class="grade-number" [ngClass]="getGradeClass(grade.value)">
+                {{ grade.value }}/10
+              </span>
+              <!-- ✅ CORREGIDO: Cambiar assignmentDate por date -->
+              <small class="grade-date">{{ formatDate(grade.date) }}</small>
+            </div>
+          </div>
+        </div>
+        <ng-template #noGrades>
+          <div class="empty-state">
+            <p>No grades assigned yet.</p>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- SUBJECTS TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'subjects'">
+      <section class="subjects-section">
+        <div class="section-header">
+          <h3>My Enrolled Subjects</h3>
+          <!-- ✅ NUEVO: Contenedor para contador y botón -->
+          <div class="header-actions">
+            <span class="subject-count">{{ studentSubjects.length }} subjects</span>
+            <button
+              class="btn btn-secondary sort-btn"
+              (click)="sortSubjectsAlphabetically()"
+              *ngIf="studentSubjects.length > 1"
+              [title]="getSortButtonText()">
+              {{ getSortIcon() }} {{ getSortButtonText() }}
+            </button>
+          </div>
+        </div>
+
+        <div class="subjects-grid" *ngIf="studentSubjects.length > 0; else noSubjects">
+          <div class="subject-card" *ngFor="let subject of studentSubjects">
+            <div class="subject-header">
+              <h4>{{ subject.name }}</h4>
+            </div>
+            <div class="subject-body">
+              <p class="subject-description" *ngIf="subject.description">
+                {{ subject.description }}
+              </p>
+              <div class="grade-info">
+                <ng-container *ngIf="getGradeForSubject(subject.id) as grade; else noGrade">
+                  <div class="grade-display">
+                    <span class="grade-label">Current Grade:</span>
+                    <span class="grade-value" [ngClass]="getGradeClass(grade.value)">
+                      {{ grade.value }}/10
+                    </span>
+                  </div>
+                  <div class="grade-date">
+                    <!-- ✅ CORREGIDO: Cambiar assignmentDate por date -->
+                    <small>Assigned: {{ formatDate(grade.date) }}</small>
+                  </div>
+                </ng-container>
+                <ng-template #noGrade>
+                  <div class="no-grade">
+                    <span class="no-grade-text">Not graded yet</span>
+                  </div>
+                </ng-template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #noSubjects>
+          <div class="empty-state">
+            <p>You are not enrolled in any subjects yet.</p>
+            <small>Use the "Subject Requests" tab to request enrollment in new subjects.</small>
+          </div>
+        </ng-template>
+      </section>
+    </div>
+
+    <!-- REQUESTS TAB -->
+    <div class="tab-content" *ngIf="activeTab === 'requests'">
+      <section class="requests-section">
+        <div class="section-header">
+          <h3>Subject Enrollment Requests</h3>
+          <button class="btn btn-primary" (click)="openRequestModal()">
+            + Request New Subject
+          </button>
+        </div>
+
+        <!-- My Requests -->
+        <div class="my-requests" *ngIf="subjectRequests.length > 0">
+          <h4>My Requests</h4>
+          <div class="request-list">
+            <div class="request-item" *ngFor="let request of subjectRequests">
+              <div class="request-info">
+                <h5>{{ request.subject.name }}</h5>
+                <p *ngIf="request.subject.description">{{ request.subject.description }}</p>
+                <small>Requested: {{ formatDate(request.requestDate) }}</small>
+                <!-- ✅ CORREGIDO: Cambiar processedDate por responseDate -->
+                <small *ngIf="request.responseDate"> | Processed: {{ formatDate(request.responseDate) }}</small>
+              </div>
+              <div class="request-status">
+                <span class="status-badge" [ngClass]="getRequestStatusClass(request.status)">
+                  {{ request.status }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="subjectRequests.length === 0">
+          <p>No subject requests yet.</p>
+          <small>Click "Request New Subject" to get started.</small>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</div>
+
+<!-- Request Subject Modal -->
+<div class="modal-overlay" *ngIf="showRequestModal" (click)="closeRequestModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Request Subject Enrollment</h3>
+      <button class="close-btn" (click)="closeRequestModal()">×</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="subjectSelect">Select a subject:</label>
+        <select
+          id="subjectSelect"
+          [(ngModel)]="selectedSubjectId"
+          class="form-control">
+          <option value="">-- Choose a subject --</option>
+          <option
+            *ngFor="let subject of availableSubjects"
+            [value]="subject.id">
+            {{ subject.name }}
+            <span *ngIf="subject.description"> - {{ subject.description }}</span>
+          </option>
+        </select>
+      </div>
+
+      <div class="alert alert-info" *ngIf="availableSubjects.length === 0">
+        No subjects available for enrollment at this time.
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeRequestModal()">
+        Cancel
+      </button>
+      <button
+        class="btn btn-primary"
+        (click)="requestSubject()"
+        [disabled]="!selectedSubjectId">
+        Submit Request
+      </button>
+    </div>
+  </div>
+</div>

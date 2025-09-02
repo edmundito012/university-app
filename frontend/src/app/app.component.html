@@ -1,0 +1,31 @@
+<div class="app-container">
+  <!-- Solo mostrar header si no está en páginas de login/register -->
+  <header class="header" *ngIf="isLoggedIn">
+    <h1 class="title">University Portal</h1>
+    <div class="user-info">
+      <span>Welcome, <strong>{{ username }}</strong> ({{ authority }})</span>
+      <button class="logout-btn" (click)="logout()">Logout</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Solo mostrar bienvenida si NO está logueado Y está en la ruta raíz -->
+    <ng-container *ngIf="!isLoggedIn && (router.url === '/' || router.url === '')">
+      <section class="welcome-card">
+        <h2>Access Your Academic Portal</h2>
+        <p>Select an option to continue:</p>
+        <div class="actions">
+          <button routerLink="/login" class="btn btn-primary">Log In</button>
+          <button routerLink="/register" class="btn btn-secondary">Sign Up</button>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- Router outlet - SIEMPRE visible -->
+    <router-outlet></router-outlet>
+  </main>
+
+  <footer class="footer" *ngIf="!isLoggedIn">
+    <p>© 2025 University Portal – All rights reserved.</p>
+  </footer>
+</div>
