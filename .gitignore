@@ -1,0 +1,28 @@
+# ===== Angular / Node =====
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+
+# ===== Java / Spring Boot =====
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+
+# ===== IDE / OS =====
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ===== Config / Secrets =====
+**/application-local.properties
+**/application-*.local.*
+.env
+.env.*
